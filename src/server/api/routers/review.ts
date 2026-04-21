@@ -73,6 +73,34 @@ export const reviewRouter = createTRPCRouter({
 
       return { reviewId: review.id };
     }),
+  cancel: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const review = await ctx.db.review.findUnique({
+        where: { id: input.id, userId: ctx.user.id },
+      });
+
+      if (!review) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Review not found",
+        });
+      }
+
+      if (review.status === "COMPLETED" || review.status === "FAILED") {
+        return { status: review.status };
+      }
+
+      const cancelled = await ctx.db.review.update({
+        where: { id: review.id },
+        data: {
+          status: "FAILED",
+          error: "Review cancelled by user",
+        },
+      });
+
+      return { status: cancelled.status };
+    }),
   get: protectedProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {

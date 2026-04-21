@@ -25,6 +25,7 @@ import {
   ArrowRight,
   Wand2,
   ScanSearch,
+  Ban,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DiffViewer } from "@/components/diff-viewer";
@@ -64,6 +65,13 @@ export default function PullRequestDetailPage({ params }: PageProps) {
   );
 
   const triggerReview = trpc.review.trigger.useMutation({
+    onSuccess: () => {
+      latestReview.refetch();
+      pr.refetch();
+    },
+  });
+
+  const cancelReview = trpc.review.cancel.useMutation({
     onSuccess: () => {
       latestReview.refetch();
       pr.refetch();
@@ -252,7 +260,21 @@ export default function PullRequestDetailPage({ params }: PageProps) {
                   }
                 />
                 {!isReviewing && <div className="h-4 w-px bg-border" />}
-                {isReviewing ? null : (
+                {isReviewing && latestReview.data ? (
+                  <Button
+                    variant="outline"
+                    size={"sm"}
+                    onClick={() => {
+                      if (!latestReview.data) return;
+                      cancelReview.mutate({ id: latestReview.data.id });
+                    }}
+                    disabled={cancelReview.isPending || !latestReview.data}
+                    className="gap-1.5 h-auto py-1 px-2 text-xs"
+                  >
+                    <Ban className="size-3.5" />
+                    Cancel
+                  </Button>
+                ) : (
                   <Button
                     variant="outline"
                     size={"sm"}
